@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="description" content="Experiencia inmersiva WebXR (VR y AR Passthrough) de 4 escenarios graduales de claustrofobia con atmósfera binaural, santuario de calma instantáneo y cuaderno de autorregistro.">
+	<title>Claustrofobia XR · Exploración Inmersiva VR / AR y Autorregistro</title>
+	<link rel="stylesheet" href="./styles.css">
+	<script>
+		window.__errors = [];
+		window.addEventListener('error', (e) => window.__errors.push(e.message));
+		window.addEventListener('unhandledrejection', (e) => window.__errors.push(String(e.reason)));
+	</script>
+	<script type="importmap">
+		{
+			"imports": {
+				"three": "./vendor/three/three.module.js",
+				"three/addons/": "./vendor/three/addons/"
+			}
+		}
+	</script>
+</head>
+<body>
+	<div id="stage" aria-label="Escena 3D inmersiva"></div>
+	<div id="loading">Preparando entorno espacial y motor acústico binaural…</div>
+
+	<div class="hud">
+		<header class="glass topbar">
+			<div class="brand">
+				<h1>CLAUSTROFOBIA XR · VR &amp; AR</h1>
+				<p id="sceneSubtitle">01 · Ascensor Bloqueado — Cabina detenida entre plantas</p>
+			</div>
+
+			<div class="status-pill" title="Tiempo transcurrido en la escena actual">
+				<span id="modeBadge">Vista 3D</span>
+				<span>·</span>
+				<span id="timerReadout">00:00</span>
+			</div>
+
+			<div class="top-actions">
+				<button type="button" class="btn btn-calm" id="btnCalm" aria-pressed="false" title="Disolver muros al instante e ir al espacio abierto con respiración guiada (Atajo: Espacio o Esc)">
+					🌿 Aire Libre / Calma
+				</button>
+				<button type="button" class="btn btn-journal" id="btnOpenJournal" title="Documentar intensidad de ansiedad, síntomas físicos y alivio para compartir con el especialista">
+					📋 Registro (<span id="journalCount">0</span>)
+				</button>
+				<button type="button" class="btn btn-xr" id="btnVR" disabled>🥽 Entrar en VR</button>
+				<button type="button" class="btn btn-xr ar" id="btnAR" disabled>✨ Portal AR (Quest)</button>
+			</div>
+		</header>
+
+		<div class="bottom-area">
+			<nav class="scenes-grid" aria-label="Seleccionar escena de exposición">
+				<button type="button" class="scene-card" data-scene="elevator" aria-pressed="true">
+					<span class="scene-kicker">Escena 01</span>
+					<span class="scene-name">🛗 Ascensor Bloqueado</span>
+					<span class="scene-desc">Cabina cerrada en fallo B2, tubo parpadeante y puertas atascadas</span>
+				</button>
+				<button type="button" class="scene-card" data-scene="tunnel" aria-pressed="false">
+					<span class="scene-kicker">Escena 02</span>
+					<span class="scene-name">🕳️ Túnel / Tubo Angosto</span>
+					<span class="scene-desc">Conducto cilíndrico estrecho tipo resonancia y galería cerrada</span>
+				</button>
+				<button type="button" class="scene-card" data-scene="shrinking" aria-pressed="false">
+					<span class="scene-kicker">Escena 03 · AR Real</span>
+					<span class="scene-name">🧱 Muros que se Estrechan</span>
+					<span class="scene-desc">Cuarto sin ventanas que se encoge (en AR cierra tu propia sala)</span>
+				</button>
+				<button type="button" class="scene-card" data-scene="insects" aria-pressed="false">
+					<span class="scene-kicker">Escena 04 · Linterna</span>
+					<span class="scene-name">🪳 Hueco Cerrado con Bichos</span>
+					<span class="scene-desc">Cámara húmeda angosta con insectos en suelo, paredes y techo</span>
+				</button>
+			</nav>
+
+			<div class="glass controls-bar">
+				<div class="level-group" role="group" aria-label="Nivel gradual de intensidad">
+					<span class="group-label">Intensidad gradual:</span>
+					<button type="button" class="lvl-btn" data-level="1" aria-pressed="false">1 · Suave</button>
+					<button type="button" class="lvl-btn" data-level="2" aria-pressed="true">2 · Moderada</button>
+					<button type="button" class="lvl-btn" data-level="3" aria-pressed="false">3 · Media</button>
+					<button type="button" class="lvl-btn" data-level="4" aria-pressed="false">4 · Intensa</button>
+					<button type="button" class="lvl-btn" data-level="5" aria-pressed="false">5 · Máxima</button>
+				</div>
+
+				<div class="audio-group">
+					<button type="button" class="chip-toggle" id="btnPauseWalls" hidden aria-pressed="false">❚❚ Fijar muros</button>
+					<button type="button" class="chip-toggle" id="btnSound" aria-pressed="true">🔊 Sonido 3D: Sí</button>
+					<button type="button" class="chip-toggle" id="btnHeartbeat" aria-pressed="true">💓 Latido: Sí</button>
+				</div>
+			</div>
+
+			<footer class="credits-bar">
+				<span>
+					Créditos y contacto: <a href="mailto:elswork@gmail.com">elswork@gmail.com</a> · Dedicado a comprender y documentar la claustrofobia.
+				</span>
+				<span id="xrStatus">Aviso: Exploración voluntaria; no constituye diagnóstico médico. Pulsa Espacio o Esc para Aire Libre inmediato.</span>
+			</footer>
+		</div>
+	</div>
+
+	<!-- Modal de Documentación Personal y Clínica para Especialista -->
+	<div class="modal-backdrop" id="journalModal" hidden role="dialog" aria-modal="true" aria-labelledby="journalModalTitle">
+		<div class="modal-panel">
+			<div class="modal-head">
+				<div>
+					<h2 id="journalModalTitle">📋 Cuaderno de Autorregistro para el Especialista</h2>
+					<p class="modal-disclaimer">
+						Todos los datos se guardan exclusivamente en este dispositivo (100 % privado, sin servidores). Este registro ayuda a documentar situaciones desencadenantes, intensidad, síntomas y alivio para comentarlos con un profesional de la salud; no constituye asesoramiento ni diagnóstico médico.
+					</p>
+				</div>
+				<button type="button" class="btn" id="btnCloseJournal">✕ Cerrar</button>
+			</div>
+
+			<form class="journal-form" id="journalForm">
+				<div class="field">
+					<label for="fPerson">Persona evaluada</label>
+					<input type="text" id="fPerson" value="Ángeles" maxlength="80">
+				</div>
+				<div class="field">
+					<label for="fScene">Situación / Escena evaluada</label>
+					<select id="fScene">
+						<option value="01 · Ascensor Bloqueado">01 · Ascensor Bloqueado</option>
+						<option value="02 · Túnel / Tubo Angosto">02 · Túnel / Tubo Angosto</option>
+						<option value="03 · Cuarto cuyos Muros se Estrechan">03 · Cuarto cuyos Muros se Estrechan</option>
+						<option value="04 · Hueco Cerrado con Bichos">04 · Hueco Cerrado con Bichos</option>
+						<option value="Situación cotidiana externa">Otra situación cotidiana externa</option>
+					</select>
+				</div>
+
+				<div class="field">
+					<label for="fSuds">Intensidad de ansiedad sentida: <strong id="fSudsVal">5</strong> / 10</label>
+					<input type="range" id="fSuds" min="0" max="10" step="1" value="5">
+				</div>
+				<div class="field">
+					<label for="fAftermath">¿Cuánto duró el malestar tras salir?</label>
+					<select id="fAftermath">
+						<option value="Menos de 1 minuto">Menos de 1 minuto</option>
+						<option value="Entre 1 y 5 minutos">Entre 1 y 5 minutos</option>
+						<option value="Entre 5 y 15 minutos">Entre 5 y 15 minutos</option>
+						<option value="Más de 15 minutos">Más de 15 minutos</option>
+					</select>
+				</div>
+
+				<div class="field field-full">
+					<label>Síntomas físicos percibidos</label>
+					<div class="checks-grid" id="symptomChecks"></div>
+				</div>
+
+				<div class="field field-full">
+					<label for="fThoughts">Pensamientos o temores que aparecieron en ese momento</label>
+					<input type="text" id="fThoughts" placeholder="Ej.: «Se va a acabar el aire», «No puedo abrir la puerta», «Los bichos me van a tocar»…" maxlength="450">
+				</div>
+
+				<div class="field field-full">
+					<label>¿Qué acciones ayudaron a aliviar el malestar?</label>
+					<div class="checks-grid" id="reliefChecks"></div>
+				</div>
+
+				<div class="field field-full">
+					<label for="fNotes">Observaciones adicionales para el especialista</label>
+					<textarea id="fNotes" rows="2" placeholder="Contexto adicional, nivel tolerado cómodamente, diferencias entre VR y AR…" maxlength="450"></textarea>
+				</div>
+
+				<div class="field field-full">
+					<button type="submit" class="btn btn-calm">💾 Guardar sesión actual en el cuaderno</button>
+				</div>
+			</form>
+
+			<div class="journal-actions">
+				<button type="button" class="btn" id="btnExportTxt">⬇ Descargar Informe (.txt)</button>
+				<button type="button" class="btn" id="btnCopyReport">📋 Copiar Informe</button>
+				<button type="button" class="btn" id="btnPrintReport">🖨 Imprimir / Guardar PDF</button>
+				<button type="button" class="btn" id="btnClearJournal">🗑 Vaciar registros</button>
+			</div>
+
+			<section aria-label="Historial de sesiones registradas">
+				<div class="journal-list" id="journalList"></div>
+			</section>
+		</div>
+	</div>
+
+	<script type="module" src="./js/main.js?v=20261201a"></script>
+</body>
+</html>

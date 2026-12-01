@@ -529,13 +529,25 @@ window.addEventListener('resize', () => {
 /*  Detección WebXR y Bucle Principal                                  */
 /* ------------------------------------------------------------------ */
 async function detectWebXR() {
-	if (!navigator.xr) return;
-	const check = (m) => navigator.xr.isSessionSupported(m).catch(() => false);
+	if (!window.isSecureContext) {
+		$('xrStatus').textContent = 'WebXR (VR / AR) requiere abrir la página por HTTPS seguro (https://claustrofobia.deft.work/).';
+		return;
+	}
+	if (!navigator.xr) {
+		$('xrStatus').textContent = 'Modo 3D activo · Abre https://claustrofobia.deft.work/ en Meta Quest Browser para VR y AR.';
+		return;
+	}
+	const check = (m) => Promise.race([
+		navigator.xr.isSessionSupported(m).catch(() => false),
+		new Promise((r) => setTimeout(() => r(null), 3500))
+	]);
 	const [vr, ar] = await Promise.all([check('immersive-vr'), check('immersive-ar')]);
-	$('btnVR').disabled = !vr;
-	$('btnAR').disabled = !ar;
+	$('btnVR').disabled = vr === false;
+	$('btnAR').disabled = ar === false;
 	if (vr || ar) {
-		$('xrStatus').textContent = 'Visor WebXR detectado · Pulsa Botón B/Y en tus mandos para Aire Libre instantáneo.';
+		$('xrStatus').textContent = 'Visor WebXR listo · Pulsa Botón B/Y en tus mandos para Aire Libre instantáneo.';
+	} else {
+		$('xrStatus').textContent = 'Vista 3D activa · Para entrar en VR o Portal AR ábrelo desde Meta Quest Browser.';
 	}
 }
 
